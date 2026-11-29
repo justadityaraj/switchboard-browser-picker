@@ -30,7 +30,7 @@ fi
 
 if [[ "${1:-}" == "--release" ]]; then
   rm -f build/Switchboard.zip build/Switchboard.dmg
-  notarize() { xcrun notarytool submit "$1" --keychain-profile "${NOTARY_PROFILE:-foldout}" --wait; }
+  notarize() { xcrun notarytool submit "$1" --keychain-profile "${NOTARY_PROFILE:-foldout}" --no-s3-acceleration --wait; }
   if [[ "$identity" != "-" ]]; then
     ditto -c -k --keepParent "$app" build/Switchboard.zip
     notarize build/Switchboard.zip
