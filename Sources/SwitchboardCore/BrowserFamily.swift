@@ -44,6 +44,11 @@ public enum BrowserFamily {
         return flags
     }
 
+    // `--` so Chromium cannot parse the URL as a switch
+    public static func launchArguments(for target: Target, url: URL) -> [String] {
+        launchFlags(for: target) + ["--", url.absoluteString]
+    }
+
     public static func chromiumProfiles(localState: Data) -> [BrowserProfile] {
         guard
             let root = try? JSONSerialization.jsonObject(with: localState) as? [String: Any],

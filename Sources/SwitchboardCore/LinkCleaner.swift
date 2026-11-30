@@ -37,6 +37,13 @@ public enum LinkCleaner {
         stripTracking(unwrap(url))
     }
 
+    public static func isRoutable(_ url: URL) -> Bool {
+        switch url.scheme?.lowercased() {
+        case "http", "https", "file": return true
+        default: return false
+        }
+    }
+
     static func unwrap(_ url: URL, depth: Int = 0) -> URL {
         guard depth < 4,
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false),

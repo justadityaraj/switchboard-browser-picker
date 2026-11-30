@@ -126,6 +126,7 @@ enum Browsers {
 enum Launcher {
     @discardableResult
     static func open(_ url: URL, in target: Target) -> Bool {
+        guard LinkCleaner.isRoutable(url) else { return false }
         guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: target.browser) else { return false }
         let configuration = NSWorkspace.OpenConfiguration()
         let flags = BrowserFamily.launchFlags(for: target)
@@ -133,7 +134,7 @@ enum Launcher {
             NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: configuration)
         } else {
             configuration.createsNewApplicationInstance = true
-            configuration.arguments = flags + [url.absoluteString]
+            configuration.arguments = BrowserFamily.launchArguments(for: target, url: url)
             NSWorkspace.shared.openApplication(at: appURL, configuration: configuration)
         }
         return true
@@ -148,6 +149,10 @@ final class Router {
         let (config, error) = ConfigStore.load()
         let url = config.cleanLinks ? LinkCleaner.clean(incoming) : incoming
         let forcePicker = NSEvent.modifierFlags.contains(.shift)
+        guard LinkCleaner.isRoutable(url) else {
+            picker.show(url: url, options: [], notice: "This URL isn't a web link", returnFocusTo: returnFocusTo)
+            return
+        }
         if !forcePicker,
            let target = config.target(for: url, sourceApp: sourceApp) ?? config.defaultTarget,
            Launcher.open(url, in: target) {

@@ -167,15 +167,19 @@ struct PickerView: View {
                     .foregroundStyle(.red)
                     .padding(.horizontal, 6)
             }
-            Divider()
-            VStack(spacing: 0) {
-                ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
-                    PickerRow(option: option, shortcut: index < 9 ? index + 1 : nil) { choose(option) }
+            if !options.isEmpty {
+                Divider()
+                VStack(spacing: 0) {
+                    ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
+                        PickerRow(option: option, shortcut: index < 9 ? index + 1 : nil) { choose(option) }
+                    }
                 }
             }
             Divider()
             VStack(alignment: .leading, spacing: 2) {
-                Text("⌘ always use for \(url.host.flatMap(Rule.normalizedHost) ?? "this site")  ·  ⌥ private window")
+                if !options.isEmpty {
+                    Text("⌘ always use for \(url.host.flatMap(Rule.normalizedHost) ?? "this site")  ·  ⌥ private window")
+                }
                 Text("⌘C copy link  ·  esc cancel")
             }
             .font(.caption2)
