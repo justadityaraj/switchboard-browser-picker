@@ -41,6 +41,16 @@ check(decoded.hiddenBrowsers.isEmpty && decoded.defaultTarget == nil, "missing k
 check(BrowserFamily.launchFlags(for: Target(browser: "com.google.Chrome", profile: "Profile 2", privateWindow: true)) == ["--profile-directory=Profile 2", "--incognito"], "chromium flags")
 check(BrowserFamily.launchFlags(for: Target(browser: "org.mozilla.firefox", privateWindow: true)) == ["--private-window"], "firefox private flag")
 check(BrowserFamily.launchFlags(for: Target(browser: "com.apple.Safari", privateWindow: true)).isEmpty, "safari takes no flags")
+let example = URL(string: "https://example.com")!
+check(BrowserFamily.launchArguments(for: Target(browser: "com.google.Chrome", profile: "Profile 2", privateWindow: true), url: example) == ["--profile-directory=Profile 2", "--incognito", "--", "https://example.com"], "chromium ends option parsing before the URL")
+check(BrowserFamily.launchArguments(for: Target(browser: "org.mozilla.firefox", privateWindow: true), url: example) == ["--private-window", "--", "https://example.com"], "firefox also ends option parsing before the URL")
+
+check(LinkCleaner.isRoutable(URL(string: "https://example.com")!), "https is allowed")
+check(LinkCleaner.isRoutable(URL(string: "HTTP://example.com")!), "HTTP is allowed")
+check(LinkCleaner.isRoutable(URL(string: "file:///tmp/page.html")!), "file is allowed for HTML documents")
+check(!LinkCleaner.isRoutable(URL(string: "--version")!), "bare switch is rejected")
+check(!LinkCleaner.isRoutable(URL(string: "javascript:alert(1)")!), "javascript is rejected")
+check(!LinkCleaner.isRoutable(URL(string: "ftp://example.com")!), "ftp is rejected")
 
 let localState = #"{"profile":{"info_cache":{"Profile 10":{"name":"Side Project"},"Profile 2":{"name":"Work"},"Default":{"name":"Personal"}}}}"#
 let profiles = BrowserFamily.chromiumProfiles(localState: Data(localState.utf8))
