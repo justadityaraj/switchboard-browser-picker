@@ -80,7 +80,7 @@ enum InstalledApps {
 }
 
 enum Browsers {
-    static func options(hiding hidden: [String]) -> [BrowserOption] {
+    static func options(hiding hidden: [String], profilesHidden: [String] = [], order: [String]? = nil) -> [BrowserOption] {
         let probe = URL(string: "https://example.com")!
         var seen = Set<String>()
         let apps = NSWorkspace.shared.urlsForApplications(toOpen: probe).compactMap { appURL -> (URL, String, String)? in
@@ -92,26 +92,32 @@ enum Browsers {
                 seen.insert(bundleID).inserted
             else { return nil }
             let name = FileManager.default.displayName(atPath: appURL.path).replacingOccurrences(of: ".app", with: "")
+            // Dev runs without a bundle can't exclude themselves by bundle ID;
+            // skip the picker app itself by name instead.
+            guard Bundle.main.bundleIdentifier != nil || name != ProcessInfo.processInfo.processName else { return nil }
             return (appURL, bundleID, name)
         }
-        return apps
-            .sorted { $0.2.localizedStandardCompare($1.2) == .orderedAscending }
-            .flatMap { appURL, bundleID, name -> [BrowserOption] in
-                let icon = NSWorkspace.shared.icon(forFile: appURL.path)
-                let profiles = chromiumProfiles(for: bundleID)
-                guard profiles.count > 1 else {
-                    return [BrowserOption(id: bundleID, appName: name, title: name, icon: icon, target: Target(browser: bundleID))]
-                }
-                return profiles.map { profile in
+        var ordered: [BrowserOption] = []
+        for app in BrowserFamily.sortedApps(apps.map { ($0.1, $0.2) }, order: order) {
+            guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundleID) else { continue }
+            let icon = NSWorkspace.shared.icon(forFile: appURL.path)
+            let profiles = chromiumProfiles(for: app.bundleID)
+            let visibleProfiles = profiles.filter { !BrowserFamily.isProfileHidden(app.bundleID, directory: $0.directory, hiddenProfiles: profilesHidden) }
+            if profiles.count <= 1 {
+                ordered.append(BrowserOption(id: app.bundleID, appName: app.name, title: app.name, icon: icon, target: Target(browser: app.bundleID)))
+            } else {
+                ordered += visibleProfiles.map { profile in
                     BrowserOption(
-                        id: "\(bundleID)#\(profile.directory)",
-                        appName: name,
-                        title: "\(name) · \(profile.name)",
+                        id: "\(app.bundleID)#\(profile.directory)",
+                        appName: app.name,
+                        title: "\(app.name) · \(profile.name)",
                         icon: icon,
-                        target: Target(browser: bundleID, profile: profile.directory)
+                        target: Target(browser: app.bundleID, profile: profile.directory)
                     )
                 }
             }
+        }
+        return ordered
     }
 
     private static func chromiumProfiles(for bundleID: String) -> [BrowserProfile] {
@@ -153,6 +159,6 @@ final class Router {
            Launcher.open(url, in: target) {
             return
         }
-        picker.show(url: url, options: Browsers.options(hiding: config.hiddenBrowsers), notice: error, returnFocusTo: returnFocusTo)
+        picker.show(url: url, options: Browsers.options(hiding: config.hiddenBrowsers, profilesHidden: config.hiddenProfiles, order: config.browserOrder), notice: error, returnFocusTo: returnFocusTo)
     }
 }

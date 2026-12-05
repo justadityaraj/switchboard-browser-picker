@@ -60,9 +60,10 @@ Open Settings from the menu-bar icon (**Settings…**, `⌘,`), or open the app 
 </p>
 
 - **Clean links:** turn link cleanup on or off.
+- **Menu-bar icon:** show or hide the Switchboard icon in the menu bar. If you hide it, open Switchboard again to get back here.
 - **Links without a rule:** ask every time, or always use one browser or profile.
 - **Rules:** add, edit, reorder and delete rules. Rules are checked top to bottom, and the first match wins.
-- **Show in picker:** hide apps that registered for web links but aren't browsers.
+- **Browsers:** drag to reorder — the picker shows browsers in this order and assigns its `1`–`9` shortcuts accordingly. Hide a browser to keep it out of the picker; browsers with several profiles can hide individual profiles too.
 
 Each rule matches on any mix of sites, source apps and a URL pattern. A rule matches only when all of its conditions match.
 
@@ -92,6 +93,9 @@ Settings saves everything to `~/Library/Application Support/Switchboard/config.j
   "cleanLinks": true,
   "defaultTarget": null,
   "hiddenBrowsers": ["com.example.NotABrowser"],
+  "hiddenProfiles": ["com.google.Chrome#Profile 2"],
+  "browserOrder": ["com.apple.Safari", "com.google.Chrome", "com.brave.Browser"],
+  "showMenuBarIcon": true,
   "rules": [
     { "hosts": ["work.example.com"], "open": { "browser": "com.google.Chrome", "profile": "Profile 1" } },
     { "urlPattern": "github\\.com/acme-", "open": { "browser": "com.google.Chrome", "profile": "Profile 2" } },
@@ -107,6 +111,9 @@ Settings saves everything to `~/Library/Application Support/Switchboard/config.j
 - `profile` is the Chromium profile directory (`Default`, `Profile 1`, …), not its display name.
 - `defaultTarget` opens unmatched links without the picker. Leave it `null` to always ask.
 - `cleanLinks` removes tracking parameters and unwraps redirect links before rules match. Defaults to `true`.
+- `hiddenProfiles` hides single Chromium profiles from the picker; entries are `bundleID#profileDirectory`.
+- `browserOrder` sets the picker order by bundle ID. Apps missing from the list keep their alphabetical place at the end.
+- `showMenuBarIcon` shows the menu-bar icon. Set it to `false` to hide it; Switchboard keeps routing links either way.
 
 To find an app's bundle ID, run `osascript -e 'id of app "Google Chrome"'`.
 

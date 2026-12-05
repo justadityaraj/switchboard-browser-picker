@@ -7,13 +7,20 @@ final class PickerPanel: NSPanel {
 }
 
 @MainActor
+final class ModifierTracker: ObservableObject {
+    @Published var flags: NSEvent.ModifierFlags = []
+}
+
+@MainActor
 final class PickerController: NSObject, NSWindowDelegate {
     private var panel: PickerPanel?
     private var keyMonitor: Any?
+    private var flagsMonitor: Any?
     private var clickMonitor: Any?
     private var returnFocusTo: NSRunningApplication?
     private var url: URL?
     private var options: [BrowserOption] = []
+    private let modifiers = ModifierTracker()
 
     func show(url: URL, options: [BrowserOption], notice: String?, returnFocusTo: NSRunningApplication?) {
         let returnFocusTo = returnFocusTo ?? (panel != nil ? self.returnFocusTo : nil)
@@ -22,8 +29,9 @@ final class PickerController: NSObject, NSWindowDelegate {
         self.returnFocusTo = returnFocusTo
         self.url = url
         self.options = options
+        modifiers.flags = []
 
-        let view = PickerView(url: url, options: options, notice: notice) { [weak self] option in
+        let view = PickerView(url: url, options: options, notice: notice, tracker: modifiers) { [weak self] option in
             self?.choose(option)
         }
         let hosting = NSHostingView(rootView: view)
@@ -49,6 +57,10 @@ final class PickerController: NSObject, NSWindowDelegate {
 
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             self?.handle(event) == true ? nil : event
+        }
+        flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            self?.modifiers.flags = event.modifierFlags
+            return event
         }
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
             self?.close()
@@ -130,6 +142,8 @@ final class PickerController: NSObject, NSWindowDelegate {
     private func close() {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
+        if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
+        flagsMonitor = nil
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         clickMonitor = nil
         panel?.delegate = nil
@@ -146,7 +160,21 @@ struct PickerView: View {
     let url: URL
     let options: [BrowserOption]
     let notice: String?
+    @ObservedObject var tracker: ModifierTracker
     let choose: (BrowserOption) -> Void
+
+    private var site: String {
+        url.host.flatMap(Rule.normalizedHost) ?? "this site"
+    }
+
+    private var hintLine: String {
+        switch (tracker.flags.contains(.command), tracker.flags.contains(.option)) {
+        case (true, true): return "Opening in a private window and always using it for \(site)"
+        case (true, false): return "Opening there and always using it for \(site)"
+        case (false, true): return "Opening in a private window"
+        case (false, false): return "⌘ always use for \(site)  ·  ⌥ private window"
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -168,14 +196,16 @@ struct PickerView: View {
                     .padding(.horizontal, 6)
             }
             Divider()
-            VStack(spacing: 0) {
+            VStack(spacing: 2) {
                 ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
                     PickerRow(option: option, shortcut: index < 9 ? index + 1 : nil) { choose(option) }
                 }
             }
             Divider()
             VStack(alignment: .leading, spacing: 2) {
-                Text("⌘ always use for \(url.host.flatMap(Rule.normalizedHost) ?? "this site")  ·  ⌥ private window")
+                Text(hintLine)
+                    .lineLimit(1)
+                    .animation(.none, value: hintLine)
                 Text("⌘C copy link  ·  esc cancel")
             }
             .font(.caption2)
@@ -210,7 +240,7 @@ struct PickerRow: View {
                 }
             }
             .padding(.horizontal, 6)
-            .padding(.vertical, 3)
+            .padding(.vertical, 6)
             .background(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(hovering ? Color.accentColor.opacity(0.25) : .clear)

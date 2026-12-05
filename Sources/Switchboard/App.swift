@@ -35,6 +35,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let isFirstLaunch = ConfigStore.createStarterIfMissing()
         installStatusItem()
+        applyMenuBarIconVisibility()
+        NotificationCenter.default.addObserver(
+            forName: .menuBarIconSettingChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.applyMenuBarIconVisibility() }
+        }
         if CommandLine.arguments.contains("--set-default") {
             DefaultBrowser.request()
         }
@@ -97,6 +105,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    }
+
+    private func applyMenuBarIconVisibility() {
+        statusItem?.isVisible = ConfigStore.load().config.showMenuBarIcon
     }
 
     @objc private func showSettings() {
