@@ -64,14 +64,28 @@ public struct Config: Codable, Equatable {
     public var defaultTarget: Target?
     public var rules: [Rule]
     public var hiddenBrowsers: [String]
+    public var hiddenProfiles: [String]
+    public var browserOrder: [String]?
+    public var showMenuBarIcon: Bool
     public var cleanLinks: Bool
 
     public static let empty = Config()
 
-    public init(defaultTarget: Target? = nil, rules: [Rule] = [], hiddenBrowsers: [String] = [], cleanLinks: Bool = true) {
+    public init(
+        defaultTarget: Target? = nil,
+        rules: [Rule] = [],
+        hiddenBrowsers: [String] = [],
+        hiddenProfiles: [String] = [],
+        browserOrder: [String]? = nil,
+        showMenuBarIcon: Bool = true,
+        cleanLinks: Bool = true
+    ) {
         self.defaultTarget = defaultTarget
         self.rules = rules
         self.hiddenBrowsers = hiddenBrowsers
+        self.hiddenProfiles = hiddenProfiles
+        self.browserOrder = browserOrder
+        self.showMenuBarIcon = showMenuBarIcon
         self.cleanLinks = cleanLinks
     }
 
@@ -80,6 +94,9 @@ public struct Config: Codable, Equatable {
         defaultTarget = try container.decodeIfPresent(Target.self, forKey: .defaultTarget)
         rules = try container.decodeIfPresent([Rule].self, forKey: .rules) ?? []
         hiddenBrowsers = try container.decodeIfPresent([String].self, forKey: .hiddenBrowsers) ?? []
+        hiddenProfiles = try container.decodeIfPresent([String].self, forKey: .hiddenProfiles) ?? []
+        browserOrder = try container.decodeIfPresent([String].self, forKey: .browserOrder)
+        showMenuBarIcon = try container.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon) ?? true
         cleanLinks = try container.decodeIfPresent(Bool.self, forKey: .cleanLinks) ?? true
     }
 

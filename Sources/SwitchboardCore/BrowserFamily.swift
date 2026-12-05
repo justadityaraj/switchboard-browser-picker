@@ -44,6 +44,25 @@ public enum BrowserFamily {
         return flags
     }
 
+    public static func rank(of bundleID: String, in order: [String]?) -> Int? {
+        order?.firstIndex(of: bundleID)
+    }
+
+    /// Sorts `(bundleID, name)` pairs by the user's browser order; unknown or unordered
+    /// apps keep their relative alphabetical place after the ordered ones.
+    public static func sortedApps(_ apps: [(bundleID: String, name: String)], order: [String]?) -> [(bundleID: String, name: String)] {
+        apps.sorted { lhs, rhs in
+            let lhsRank = rank(of: lhs.bundleID, in: order) ?? Int.max
+            let rhsRank = rank(of: rhs.bundleID, in: order) ?? Int.max
+            if lhsRank != rhsRank { return lhsRank < rhsRank }
+            return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+        }
+    }
+
+    public static func isProfileHidden(_ bundleID: String, directory: String, hiddenProfiles: [String]) -> Bool {
+        hiddenProfiles.contains("\(bundleID)#\(directory)")
+    }
+
     public static func chromiumProfiles(localState: Data) -> [BrowserProfile] {
         guard
             let root = try? JSONSerialization.jsonObject(with: localState) as? [String: Any],

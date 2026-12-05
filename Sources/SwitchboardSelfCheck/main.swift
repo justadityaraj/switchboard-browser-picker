@@ -38,6 +38,18 @@ let decoded = try! JSONDecoder().decode(Config.self, from: Data(json.utf8))
 check(decoded.rules.first?.open == Target(browser: "com.brave.Browser", profile: "Default", privateWindow: true), "config decodes with missing keys")
 check(decoded.hiddenBrowsers.isEmpty && decoded.defaultTarget == nil, "missing keys fall back to empty")
 
+check(BrowserFamily.sortedApps([("b", "Brave"), ("c", "Chrome"), ("a", "Safari")], order: nil).map(\.bundleID) == ["b", "c", "a"], "no order sorts apps by name")
+check(BrowserFamily.sortedApps([("a", "Safari"), ("b", "Brave")], order: ["b", "a"]).map(\.bundleID) == ["b", "a"], "browser order ranks configured apps")
+check(BrowserFamily.sortedApps([("a", "A"), ("z", "Z")], order: ["gone"]).map(\.bundleID) == ["a", "z"], "unknown order entries fall back to alphabetical order")
+check(BrowserFamily.isProfileHidden("chrome", directory: "Profile 1", hiddenProfiles: ["chrome#Profile 1"]), "profile id matches hidden profiles")
+check(!BrowserFamily.isProfileHidden("chrome", directory: "Default", hiddenProfiles: ["chrome#Profile 1"]), "other profiles stay visible")
+
+var roundtrip = Config(browserOrder: ["a", "b"], showMenuBarIcon: false)
+roundtrip.hiddenProfiles = ["a#Default"]
+let encoded = try! JSONEncoder().encode(roundtrip)
+check(try! JSONDecoder().decode(Config.self, from: encoded) == roundtrip, "config round-trips new keys")
+check(try! JSONDecoder().decode(Config.self, from: Data("{}".utf8)).showMenuBarIcon, "menu-bar icon defaults to visible")
+
 check(BrowserFamily.launchFlags(for: Target(browser: "com.google.Chrome", profile: "Profile 2", privateWindow: true)) == ["--profile-directory=Profile 2", "--incognito"], "chromium flags")
 check(BrowserFamily.launchFlags(for: Target(browser: "org.mozilla.firefox", privateWindow: true)) == ["--private-window"], "firefox private flag")
 check(BrowserFamily.launchFlags(for: Target(browser: "com.apple.Safari", privateWindow: true)).isEmpty, "safari takes no flags")
