@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 import SwitchboardCore
 import UniformTypeIdentifiers
@@ -87,6 +88,7 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var loadError: String?
     @Published private(set) var options: [BrowserOption] = []
     @Published private(set) var isDefaultBrowser = false
+    @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     init() {
         let loaded = ConfigStore.load()
@@ -105,6 +107,17 @@ final class SettingsModel: ObservableObject {
     func refreshEnvironment() {
         options = Browsers.options(hiding: [], profilesHidden: [], order: config.browserOrder)
         isDefaultBrowser = DefaultBrowser.isSwitchboard
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        let service = SMAppService.mainApp
+        do {
+            enabled ? try service.register() : try service.unregister()
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+        launchAtLogin = service.status == .enabled
     }
 
     func makeDefault() {
@@ -281,6 +294,13 @@ struct SettingsView: View {
                 Toggle(isOn: $model.config.showMenuBarIcon) {
                     Text("Menu-bar icon")
                     Text("If you hide it, open Switchboard again to get back here.")
+                }
+                Toggle(isOn: Binding(
+                    get: { model.launchAtLogin },
+                    set: { model.setLaunchAtLogin($0) }
+                )) {
+                    Text("Launch at login")
+                    Text("Start Switchboard automatically when you log in.")
                 }
                 Picker("Links without a rule", selection: model.defaultTargetID) {
                     Text("Ask me every time").tag("")

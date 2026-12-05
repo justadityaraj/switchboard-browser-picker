@@ -61,6 +61,7 @@ Open Settings from the menu-bar icon (**Settings…**, `⌘,`), or open the app 
 
 - **Clean links:** turn link cleanup on or off.
 - **Menu-bar icon:** show or hide the Switchboard icon in the menu bar. If you hide it, open Switchboard again to get back here.
+- **Launch at login:** start Switchboard automatically when you log in. The same option is in the menu-bar icon's menu.
 - **Links without a rule:** ask every time, or always use one browser or profile.
 - **Rules:** add, edit, reorder and delete rules. Rules are checked top to bottom, and the first match wins.
 - **Browsers:** drag to reorder — the picker shows browsers in this order and assigns its `1`–`9` shortcuts accordingly. Hide a browser to keep it out of the picker; browsers with several profiles can hide individual profiles too.
